@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>PlayDay · Share APKs with moderation</title>
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, 'Inter', -apple-system, sans-serif;
+        }
+        body {
+            background: #1a3b1a;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .web-container {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+            background: #2e7d32;
+            overflow: hidden;
+        }
+        /* Top bar: dark forest green, completely flat */
+        .site-header {
+            background: #1b5e20;
+            padding: 20px 28px;
+            color: white;
+            flex-shrink: 0;
+        }
+        .site-header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin: 0;
+        }
+        .main-panel {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px 28px;
+            background: #2e7d32;
+        }
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 24px;
+        }
+        /* Cards: no rounding, sharp edges */
+        .app-card {
+            background: #a5d6a7;
+            padding: 16px 14px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+            border: 1px solid #1b5e20;
+            transition: 0.2s;
+            text-align: left;
+        }
+        .app-card:hover { transform: translateY(-4px); background: #81c784; border-color: #0a2e0a; }
+        .card-thumb {
+            width: 100%;
+            height: 120px;
+            background: #81c784;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 12px;
+            overflow: hidden;
+            font-size: 2rem;
+            color: #1b5e20;
+        }
+        .card-thumb img { width: 100%; height: 100%; object-fit: cover; }
+        .app-title { font-weight: 700; font-size: 1rem; margin: 6px 0 4px; color: #1b5e20; word-break: break-word; }
+        .app-desc { font-size: 0.7rem; color: #1a4d1a; margin-bottom: 10px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+        .app-meta { font-size: 0.65rem; color: #1b5e20; margin: 6px 0 10px; display: flex; justify-content: space-between; font-weight: 500; }
+        .card-actions { display: flex; gap: 10px; margin-top: 8px; }
+        .icon-btn {
+            background: #e8f5e9;
+            border: none;
+            padding: 6px 12px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+        .download-btn { background: #c8e6c9; color: #1b5e20; }
+        .download-btn:hover { background: #a5d6a7; }
+        .delete-btn { background: #ffebee; color: #b71c1c; }
+        .empty-state { grid-column: 1/-1; text-align: center; padding: 60px 20px; background: #a5d6a7; color: #1b5e20; border: 1px solid #1b5e20; }
+        .search-bar { background: #81c784; padding: 12px 20px; margin-bottom: 28px; display: flex; align-items: center; border: 1px solid #1b5e20; }
+        .search-bar input { flex:1; border:none; background: #e8f5e9; font-size: 1rem; outline: none; padding: 8px 12px; color: #1b5e20; }
+        .search-bar input::placeholder { color: #2e7d32; font-weight: 500; }
+        .upload-card { background: #81c784; padding: 24px; margin-bottom: 24px; border: 1px solid #1b5e20; }
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; font-weight: 700; font-size: 0.85rem; margin-bottom: 6px; color: #0a2e0a; }
+        .form-group input, .form-group textarea { width: 100%; padding: 10px 12px; border: 1px solid #1b5e20; background: #e8f5e9; font-size: 0.85rem; color: #0a2e0a; }
+        .drop-area {
+            background: #c8e6c9;
+            border: 2px dashed #1b5e20;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-top: 8px;
+        }
+        .drop-area.drag-over { background: #a5d6a7; border-color: #0f3b0f; }
+        .thumbnail-preview { margin-top: 12px; max-width: 120px; max-height: 120px; border: 1px solid #1b5e20; background: #c8e6c9; display: flex; align-items: center; justify-content: center; }
+        .thumbnail-preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
+        .btn { border: none; padding: 10px 20px; font-weight: 700; font-size: 0.85rem; cursor: pointer; }
+        .btn-primary { background: #1b5e20; color: white; }
+        .btn-primary:hover { background: #0a2e0a; }
+        .toast {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #0a2e0a;
+            color: white;
+            padding: 10px 24px;
+            font-size: 0.85rem;
+            z-index: 1200;
+            opacity: 0;
+            transition: opacity 0.2s;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        footer {
+            text-align: center;
+            padding: 8px;
+            font-size: 0.7rem;
+            color: #c8e6c9;
+            border-top: 1px solid #1b5e20;
+            background: #2e7d32;
+            flex-shrink: 0;
+        }
+        .bottom-nav {
+            background: #81c784;
+            border-top: 1px solid #1b5e20;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 6px 12px 12px;
+            flex-shrink: 0;
+        }
+        .nav-btn {
+            background: transparent;
+            border: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 8px 16px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #0a2e0a;
+            cursor: pointer;
+        }
+        .nav-btn.active { color: white; background: #1b5e20; }
+        @media (max-width: 700px) {
+            .site-header { padding: 16px 20px; }
+            .main-panel { padding: 20px; }
+            .grid-container { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+        }
+        /* Ensure no rounding anywhere */
+        * {
+            border-radius: 0 !important;
+        }
+    </style>
+</head>
+<body>
+<div class="web-container">
+    <div class="site-header">
+        <h1>PlayDay</h1>
+    </div>
+
+    <div class="main-panel" id="mainPanel">
+        <div style="text-align:center; padding:40px; color: #c8e6c9;">Loading library...</div>
+    </div>
+
+    <div class="bottom-nav">
+        <button class="nav-btn" data-tab="discover"><span>Discover</span></button>
+        <button class="nav-btn" data-tab="search"><span>Search</span></button>
+        <button class="nav-btn" data-tab="create"><span>Create</span></button>
+    </div>
+    <footer>
+        PlayDay · share APKs with community moderation
+    </footer>
+</div>
+<div id="toastMsg" class="toast"></div>
+
+<script>
+    // ---------- IndexedDB ----------
+    const DB_NAME = "PlayDayDB";
+    const DB_VERSION = 4;
+    const STORE_NAME = "apks";
+    let db = null;
+    let currentTab = "discover";
+
+    function showToast(msg, duration = 2500) {
+        const toast = document.getElementById('toastMsg');
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.style.opacity = '1';
+        setTimeout(() => toast.style.opacity = '0', duration);
+    }
+
+    function formatBytes(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+    }
+
+    function openDB() {
+        return new Promise((resolve, reject) => {
+            if (db && db.name === DB_NAME) { resolve(db); return; }
+            const request = indexedDB.open(DB_NAME, DB_VERSION);
+            request.onerror = () => reject("IndexedDB error");
+            request.onsuccess = (e) => { db = e.target.result; resolve(db); };
+            request.onupgradeneeded = (e) => {
+                const database = e.target.result;
+                if (!database.objectStoreNames.contains(STORE_NAME)) {
+                    const store = database.createObjectStore(STORE_NAME, { keyPath: "id", autoIncrement: true });
+                    store.createIndex("by_title", "title");
+                    store.createIndex("by_date", "dateAdded");
+                }
+            };
+        });
+    }
+
+    async function getAllApks() {
+        await openDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, "readonly");
+            const store = tx.objectStore(STORE_NAME);
+            const req = store.getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    async function saveApkToDB(apkData) {
+        await openDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, "readwrite");
+            const store = tx.objectStore(STORE_NAME);
+            const record = {
+                name: apkData.file.name,
+                size: apkData.file.size,
+                fileBlob: apkData.file,
+                dateAdded: Date.now(),
+                title: apkData.title,
+                description: apkData.description,
+                thumbnailDataURL: apkData.thumbnailDataURL,
+                scanResult: "clean"
+            };
+            const req = store.add(record);
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = (err) => reject(err);
+        });
+    }
+
+    async function deleteApkById(id) {
+        await openDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, "readwrite");
+            const store = tx.objectStore(STORE_NAME);
+            const req = store.delete(id);
+            req.onsuccess = () => resolve();
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    async function downloadApkById(id, fileName) {
+        await openDB();
+        return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE_NAME, "readonly");
+            const store = tx.objectStore(STORE_NAME);
+            const req = store.get(id);
+            req.onsuccess = () => {
+                const record = req.result;
+                if (record && record.fileBlob) {
+                    const url = URL.createObjectURL(record.fileBlob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = fileName || record.name;
+                    document.body.appendChild(a);
+                    a.click();
+                    setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 200);
+                    resolve();
+                } else reject("Blob missing");
+            };
+            req.onerror = () => reject(req.error);
+        });
+    }
+
+    // ---------- MODERATION SIMULATIONS ----------
+    const BAD_WORDS = ["badword", "hate", "malicious", "exploit", "scam", "porn", "xxx", "nsfw", "gore", "violence", "terror", "illegal"];
+    function containsBadWords(text) {
+        if (!text) return false;
+        const lower = text.toLowerCase();
+        return BAD_WORDS.some(bad => lower.includes(bad));
+    }
+
+    async function checkImageNSFW(file, dataURL) {
+        return new Promise((resolve) => {
+            setTimeout(() => {
+                const lowerName = file.name.toLowerCase();
+                if (lowerName.includes("nsfw") || lowerName.includes("adult") || lowerName.includes("explicit")) {
+                    resolve({ safe: false, reason: "Image filename suggests NSFW content." });
+                } else {
+                    resolve({ safe: true, reason: "Image appears safe." });
+                }
+            }, 300);
+        });
+    }
+
+    async function simulateAntivirusScan(file) {
+        return new Promise((resolve) => {
+            setTimeout(() => {
+                resolve({ clean: true, reason: "No threats found." });
+            }, 600 + Math.random() * 900);
+        });
+    }
+
+    // ---------- RENDER GRID (Discover & Search) ----------
+    async function renderGrid(containerId, filterText = "") {
+        let apks = await getAllApks();
+        if (filterText && filterText.trim() !== "") {
+            const lower = filterText.toLowerCase();
+            apks = apks.filter(apk => 
+                apk.title?.toLowerCase().includes(lower) || 
+                apk.name?.toLowerCase().includes(lower) ||
+                apk.description?.toLowerCase().includes(lower)
+            );
+        }
+        const container = document.getElementById(containerId);
+        if (!container) return;
+
+        if (apks.length === 0) {
+            container.innerHTML = `<div class="empty-state"><p>No APKs found. Go to Create tab to upload (with thumbnail, title & description).</p></div>`;
+            return;
+        }
+
+        let html = '';
+        for (const apk of apks) {
+            const title = apk.title || apk.name.replace(/\.apk$/i, '');
+            const desc = apk.description || "No description";
+            const sizeStr = formatBytes(apk.size);
+            const dateAdded = new Date(apk.dateAdded).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+            const thumbHTML = apk.thumbnailDataURL 
+                ? `<img src="${apk.thumbnailDataURL}" alt="thumbnail">` 
+                : `<span style="font-size:2rem;">📱</span>`;
+            html += `
+                <div class="app-card" data-id="${apk.id}">
+                    <div class="card-thumb">${thumbHTML}</div>
+                    <div class="app-title" title="${escapeHtml(title)}">${escapeHtml(title.length>40?title.slice(0,37)+'...':title)}</div>
+                    <div class="app-desc">${escapeHtml(desc.length>70?desc.slice(0,67)+'...':desc)}</div>
+                    <div class="app-meta"><span>${sizeStr}</span><span>${dateAdded}</span></div>
+                    <div class="card-actions">
+                        <button class="icon-btn download-btn" data-id="${apk.id}" data-name="${escapeAttr(apk.name)}">Download</button>
+                        <button class="icon-btn delete-btn" data-id="${apk.id}">Delete</button>
+                    </div>
+                </div>
+            `;
+        }
+        container.innerHTML = html;
+
+        document.querySelectorAll('.download-btn').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                const id = parseInt(btn.getAttribute('data-id'));
+                const name = btn.getAttribute('data-name');
+                try {
+                    showToast(`Downloading ${name || 'APK'}...`);
+                    await downloadApkById(id, name);
+                    showToast(`Download complete!`, 1800);
+                } catch (err) { showToast(`Download failed`, 1500); }
+            });
+        });
+
+        document.querySelectorAll('.delete-btn').forEach(btn => {
+            btn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                const id = parseInt(btn.getAttribute('data-id'));
+                const card = btn.closest('.app-card');
+                let apkTitle = card?.querySelector('.app-title')?.getAttribute('title') || 'this APK';
+                if (confirm(`Delete "${apkTitle}"? This action cannot be undone.`)) {
+                    try {
+                        await deleteApkById(id);
+                        showToast(`Removed "${apkTitle}"`, 1500);
+                        if (currentTab === 'discover') await renderDiscover();
+                        else if (currentTab === 'search') await renderSearch();
+                        else if (currentTab === 'create') await renderCreate();
+                    } catch (err) { showToast(`Could not delete`, 1200); }
+                }
+            });
+        });
+    }
+
+    function escapeHtml(str) { return str?.replace(/[&<>]/g, m => m === '&' ? '&amp;' : (m === '<' ? '&lt;' : '&gt;')) || ''; }
+    function escapeAttr(str) { return str?.replace(/&/g, '&amp;').replace(/"/g, '&quot;') || ''; }
+
+    // ---------- TAB RENDERING ----------
+    async function renderDiscover() {
+        const panel = document.getElementById('mainPanel');
+        panel.innerHTML = `<div style="margin-bottom:16px; color:#c8e6c9; font-weight:bold;">All APKs — shared library</div><div id="discoverGrid" class="grid-container"></div>`;
+        await renderGrid('discoverGrid', "");
+    }
+
+    async function renderSearch() {
+        const panel = document.getElementById('mainPanel');
+        panel.innerHTML = `
+            <div class="search-bar"><input type="text" id="searchInputField" placeholder="Search by title, filename or description..." autocomplete="off"></div>
+            <div id="searchGrid" class="grid-container"></div>
+        `;
+        const searchInput = document.getElementById('searchInputField');
+        const updateSearch = async () => {
+            await renderGrid('searchGrid', searchInput.value);
+        };
+        searchInput.addEventListener('input', updateSearch);
+        await renderGrid('searchGrid', "");
+    }
+
+    async function renderCreate() {
+        const panel = document.getElementById('mainPanel');
+        panel.innerHTML = `
+            <div class="upload-card">
+                <div class="form-group">
+                    <label>APK file *</label>
+                    <div id="apkDropZone" class="drop-area">
+                        <p>Drag & drop APK here or click</p>
+                        <input type="file" id="apkFileInput" accept=".apk,application/vnd.android.package-archive" style="display:none">
+                    </div>
+                    <div id="apkSelectedInfo" style="font-size:0.75rem; margin-top:5px; color:#c8e6c9;"></div>
+                </div>
+                <div class="form-group">
+                    <label>Thumbnail image * (checked for NSFW)</label>
+                    <div id="thumbDropZone" class="drop-area">
+                        <p>Drag & drop image (JPG, PNG) or click</p>
+                        <input type="file" id="thumbFileInput" accept="image/jpeg,image/png,image/jpg" style="display:none">
+                    </div>
+                    <div id="thumbPreview" class="thumbnail-preview" style="margin-top:8px;"></div>
+                </div>
+                <div class="form-group">
+                    <label>Title * (moderated for bad words)</label>
+                    <input type="text" id="apkTitle" placeholder="App title" maxlength="80">
+                </div>
+                <div class="form-group">
+                    <label>Description * (monitored for harmful themes)</label>
+                    <textarea id="apkDesc" placeholder="Describe the app..." maxlength="500"></textarea>
+                </div>
+                <div class="upload-buttons">
+                    <button id="submitUploadBtn" class="btn btn-primary">Upload & Scan</button>
+                </div>
+                <div id="uploadStatus" style="margin-top: 16px;"></div>
+            </div>
+            <div style="background:#81c784; padding:12px; font-size:0.75rem; text-align:center; border:1px solid #1b5e20; color:#0a2e0a;">
+                <strong>Moderation simulation:</strong> Bad words, NSFW filename check, APK malware simulation. All files stored locally.
+            </div>
+        `;
+
+        const apkDrop = document.getElementById('apkDropZone');
+        const apkInput = document.getElementById('apkFileInput');
+        const thumbDrop = document.getElementById('thumbDropZone');
+        const thumbInput = document.getElementById('thumbFileInput');
+        const thumbPreview = document.getElementById('thumbPreview');
+        const titleInput = document.getElementById('apkTitle');
+        const descInput = document.getElementById('apkDesc');
+        const submitBtn = document.getElementById('submitUploadBtn');
+        const apkInfo = document.getElementById('apkSelectedInfo');
+        const uploadStatusDiv = document.getElementById('uploadStatus');
+
+        let selectedApkFile = null;
+        let selectedThumbFile = null;
+        let thumbDataURL = null;
+
+        const preventDefaults = (e) => { e.preventDefault(); e.stopPropagation(); };
+        const setupDrop = (dropZone, fileInput, onFile) => {
+            dropZone.addEventListener('dragenter', preventDefaults);
+            dropZone.addEventListener('dragover', preventDefaults);
+            dropZone.addEventListener('dragleave', preventDefaults);
+            dropZone.addEventListener('dragover', () => dropZone.classList.add('drag-over'));
+            dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+            dropZone.addEventListener('drop', (e) => {
+                preventDefaults(e);
+                dropZone.classList.remove('drag-over');
+                const files = e.dataTransfer.files;
+                if (files.length) onFile(files[0]);
+            });
+            dropZone.addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', (e) => { if (e.target.files.length) onFile(e.target.files[0]); });
+        };
+
+        setupDrop(apkDrop, apkInput, (file) => {
+            const isValid = file.name.toLowerCase().endsWith('.apk') || file.type === 'application/vnd.android.package-archive';
+            if (!isValid) { showToast("Only APK files allowed.", 2000); return; }
+            selectedApkFile = file;
+            apkInfo.innerText = `Selected: ${file.name} (${formatBytes(file.size)})`;
+        });
+
+        setupDrop(thumbDrop, thumbInput, async (file) => {
+            if (!file.type.startsWith('image/')) { showToast("Only images allowed for thumbnail.", 2000); return; }
+            selectedThumbFile = file;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                thumbDataURL = e.target.result;
+                thumbPreview.innerHTML = `<img src="${thumbDataURL}" style="max-width:100%; max-height:100px;">`;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        submitBtn.addEventListener('click', async () => {
+            if (!selectedApkFile) { showToast("Please select an APK file.", 2000); return; }
+            if (!selectedThumbFile) { showToast("Please select a thumbnail image.", 2000); return; }
+            const title = titleInput.value.trim();
+            if (!title) { showToast("Title is required.", 2000); return; }
+            const description = descInput.value.trim();
+            if (!description) { showToast("Description is required.", 2000); return; }
+
+            if (containsBadWords(title) || containsBadWords(description)) {
+                showToast("Moderation failed: title or description contains prohibited words.", 4000);
+                uploadStatusDiv.innerHTML = `<div style="color:#b71c1c; background:#ffcdd2; padding:8px;">Blocked: inappropriate language detected.</div>`;
+                return;
+            }
+
+            showToast("Checking thumbnail for NSFW content...", 1500);
+            const nsfwResult = await checkImageNSFW(selectedThumbFile, thumbDataURL);
+            if (!nsfwResult.safe) {
+                showToast(`NSFW detection: ${nsfwResult.reason}`, 4000);
+                uploadStatusDiv.innerHTML = `<div style="color:#b71c1c; background:#ffcdd2; padding:8px;">Thumbnail rejected: ${nsfwResult.reason}</div>`;
+                return;
+            }
+
+            showToast("Scanning APK for malware...", 2000);
+            const virusResult = await simulateAntivirusScan(selectedApkFile);
+            if (!virusResult.clean) {
+                showToast(`Security alert: ${virusResult.reason}`, 4000);
+                uploadStatusDiv.innerHTML = `<div style="color:#b71c1c; background:#ffcdd2; padding:8px;">APK rejected: malware signature found.</div>`;
+                return;
+            }
+
+            const existing = await getAllApks();
+            const duplicate = existing.some(a => a.title === title || (a.name === selectedApkFile.name && a.size === selectedApkFile.size));
+            if (duplicate) {
+                showToast("Duplicate APK or title already exists.", 2500);
+                return;
+            }
+
+            try {
+                await saveApkToDB({
+                    file: selectedApkFile,
+                    title: title,
+                    description: description,
+                    thumbnailDataURL: thumbDataURL
+                });
+                showToast("Upload complete! All scans passed.", 3000);
+                uploadStatusDiv.innerHTML = `<div style="color:#1b5e20; background:#c8e6c9; padding:8px;">APK added to library after moderation.</div>`;
+                selectedApkFile = null;
+                selectedThumbFile = null;
+                thumbDataURL = null;
+                apkInfo.innerText = "";
+                thumbPreview.innerHTML = "";
+                titleInput.value = "";
+                descInput.value = "";
+                apkInput.value = "";
+                thumbInput.value = "";
+                if (currentTab === 'discover') await renderDiscover();
+                else if (currentTab === 'search') await renderSearch();
+            } catch (err) {
+                showToast("Storage error", 2000);
+                console.error(err);
+            }
+        });
+    }
+
+    async function refreshCurrentTab() {
+        if (currentTab === 'discover') await renderDiscover();
+        else if (currentTab === 'search') await renderSearch();
+        else if (currentTab === 'create') await renderCreate();
+    }
+
+    function initTabs() {
+        const btns = document.querySelectorAll('.nav-btn');
+        btns.forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const tab = btn.getAttribute('data-tab');
+                if (currentTab === tab) return;
+                currentTab = tab;
+                btns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                await refreshCurrentTab();
+            });
+        });
+        const defaultBtn = document.querySelector('.nav-btn[data-tab="discover"]');
+        if (defaultBtn) defaultBtn.classList.add('active');
+        refreshCurrentTab();
+    }
+
+    (async function init() {
+        try {
+            await openDB();
+            initTabs();
+        } catch (err) {
+            console.error(err);
+            document.getElementById('mainPanel').innerHTML = `<div class="empty-state"><p>Storage error. Your browser may not support IndexedDB.</p></div>`;
+        }
+    })();
+</script>
+</body>
+</html>
